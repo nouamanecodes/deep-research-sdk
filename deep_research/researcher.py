@@ -1,6 +1,7 @@
 """Core research logic using Gemini with search grounding."""
 
 import json
+from pathlib import Path
 from typing import Optional
 from pydantic import BaseModel, Field
 
@@ -163,7 +164,11 @@ class DeepResearcher:
         )
         return self._generate(prompt, model=self.thinking_model)
 
-    def research(self, query: str) -> ResearchResult:
+    def research(
+        self,
+        query: str,
+        output_dir: Optional[str] = None,
+    ) -> ResearchResult:
         """Conduct deep research on a topic.
 
         This is the main entry point that orchestrates the full research flow:
@@ -174,24 +179,48 @@ class DeepResearcher:
 
         Args:
             query: The research topic or question.
+            output_dir: Optional directory to save intermediate and final outputs.
+                        If provided, saves plan.md, learnings.md, and report.md.
 
         Returns:
             ResearchResult containing the plan, learnings, and final report.
         """
+        # Setup output directory if specified
+        out_path = None
+        if output_dir:
+            out_path = Path(output_dir)
+            out_path.mkdir(parents=True, exist_ok=True)
+
         # Step 1: Generate research plan
         plan = self.write_plan(query)
+        if out_path:
+            (out_path / "plan.md").write_text(plan)
 
         # Step 2: Generate search queries
         search_queries = self.generate_search_queries(plan)
 
         # Step 3: Execute searches and collect learnings
         learnings = []
-        for sq in search_queries:
+        for i, sq in enumerate(search_queries, 1):
             learning = self.search_and_learn(sq.query, sq.research_goal)
             learnings.append(learning)
+            if out_path:
+                (out_path / f"learning_{i}.md").write_text(
+                    f"# {sq.query}\n\n**Goal:** {sq.research_goal}\n\n---\n\n{learning}"
+                )
+
+        # Save combined learnings
+        if out_path:
+            all_learnings = "\n\n---\n\n".join(
+                f"## {sq.query}\n\n{learning}"
+                for sq, learning in zip(search_queries, learnings)
+            )
+            (out_path / "learnings.md").write_text(all_learnings)
 
         # Step 4: Write final report
         report = self.write_report(plan, learnings)
+        if out_path:
+            (out_path / "report.md").write_text(report)
 
         return ResearchResult(
             query=query,
@@ -206,6 +235,7 @@ def research(
     thinking_model: str = "gemini-2.5-pro",
     task_model: str = "gemini-2.5-flash",
     api_key: Optional[str] = None,
+    output_dir: Optional[str] = None,
 ) -> ResearchResult:
     """Conduct deep research on a topic.
 
@@ -216,13 +246,14 @@ def research(
         thinking_model: Model for planning and synthesis. Default is gemini-2.5-pro.
         task_model: Model for search tasks with grounding. Default is gemini-2.5-flash.
         api_key: Optional API key. If not provided, uses GEMINI_API_KEY env var.
+        output_dir: Optional directory to save intermediate and final outputs.
 
     Returns:
         ResearchResult containing the plan, learnings, and final report.
 
     Example:
         >>> from deep_research import research
-        >>> result = research("What are the latest trends in B2B SaaS marketing?")
+        >>> result = research("What are the latest trends in B2B SaaS marketing?", output_dir="./output")
         >>> print(result.report)
     """
     researcher = DeepResearcher(
@@ -230,4 +261,4 @@ def research(
         task_model=task_model,
         api_key=api_key,
     )
-    return researcher.research(query)
+    return researcher.research(query, output_dir=output_dir)
