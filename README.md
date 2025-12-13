@@ -5,13 +5,13 @@ A Python SDK for conducting deep research using Google's Gemini models with buil
 ## Installation
 
 ```bash
-pip install deep-research-sdk
+pip install deep-researcher-sdk
 ```
 
 Or with uv:
 
 ```bash
-uv add deep-research-sdk
+uv add deep-researcher-sdk
 ```
 
 ## Quick Start
@@ -130,7 +130,7 @@ output_dir/
 ```dockerfile
 FROM letta/letta:latest
 
-RUN /app/.venv/bin/python3 -m pip install deep-research-sdk
+RUN /app/.venv/bin/python3 -m pip install deep-researcher-sdk
 ```
 
 Make sure `GEMINI_API_KEY` is set in your Letta environment.
