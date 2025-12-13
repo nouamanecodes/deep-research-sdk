@@ -1,4 +1,7 @@
-# deep-research-sdk
+# deep-researcher-sdk
+
+[![Tests](https://github.com/nouamanecodes/deep-research-sdk/actions/workflows/test.yml/badge.svg)](https://github.com/nouamanecodes/deep-research-sdk/actions/workflows/test.yml)
+[![PyPI version](https://badge.fury.io/py/deep-researcher-sdk.svg)](https://pypi.org/project/deep-researcher-sdk/)
 
 A Python SDK for conducting deep research using Google's Gemini models with built-in search grounding. No external search APIs required.
 
